@@ -413,7 +413,7 @@ export default function Overview() {
                       <li>Pi access tokens are verified with GET /v2/me before a user is treated as authenticated.</li>
                       <li>Pi payments are approved only after validating payment ownership, metadata order ID, membership, and order state.</li>
                       <li>Verified status is persisted only after Pi confirms developer completion and transaction verification.</li>
-                      <li>PI_API_KEY stays server-side and is never exposed as a VITE_ variable.</li>
+                      <li>PI_NETWORK_API_KEY stays server-side and is never exposed as a VITE_ variable.</li>
                     </ul>
                   </div>
                   <div className="doc-panel">
@@ -451,7 +451,7 @@ export default function Overview() {
                     <h3>Environment</h3>
                     <p>Keep Pi secrets server-side and align the browser and server network flags.</p>
                     <CopyCode>DATABASE_URL=mysql://user:pass@host/db</CopyCode>
-                    <CopyCode>PI_API_KEY=server-api-key</CopyCode>
+                    <CopyCode>PI_NETWORK_API_KEY=server-api-key</CopyCode>
                     <CopyCode>PI_SANDBOX=false</CopyCode>
                     <CopyCode>PI_API_BASE=https://api.minepi.com/v2</CopyCode>
                     <CopyCode>VITE_PI_SANDBOX=false</CopyCode>

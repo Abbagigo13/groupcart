@@ -27,7 +27,7 @@ export class PiApiError extends Error {
 }
 
 function requireApiKey() {
-  if (!ENV.piApiKey) throw new PiApiError(503, "Pi integration is not configured: PI_API_KEY is missing.");
+  if (!ENV.piApiKey) throw new PiApiError(503, "Pi integration is not configured: PI_NETWORK_API_KEY is missing.");
   return ENV.piApiKey;
 }
 

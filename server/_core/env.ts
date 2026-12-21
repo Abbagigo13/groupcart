@@ -9,7 +9,8 @@ export const ENV = {
   get isProduction() { return process.env.NODE_ENV === "production"; },
   get forgeApiUrl() { return process.env.MANUS_API_URL ?? ""; },
   get forgeApiKey() { return process.env.MANUS_API_KEY ?? ""; },
-  get piApiKey() { return process.env.PI_API_KEY ?? ""; },
+  // Prefer the Pi Developers name; keep PI_API_KEY as a legacy alias.
+  get piApiKey() { return process.env.PI_NETWORK_API_KEY ?? process.env.PI_API_KEY ?? ""; },
   get piApiBase() { return process.env.PI_API_BASE ?? "https://api.minepi.com/v2"; },
   // GroupCart targets Pi Mainnet by default. Set PI_SANDBOX=true only when
   // intentionally testing against Testnet/Sandbox.

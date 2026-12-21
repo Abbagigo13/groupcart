@@ -68,7 +68,7 @@
 - Manus OAuth/session authentication is removed; GroupCart uses Pi Authentication only (Bearer token verified with Pi `GET /v2/me`, cleared on logout).
 - Pi defaults target Mainnet (`PI_SANDBOX=false`, `VITE_PI_SANDBOX=false`); Testnet is opt-in only.
 - `LICENSE` (MIT), `/privacy` policy page, footer/settings links, own SVG/PNG logo assets, favicon, social preview, and `app.config.ts` logo path are in place.
-- `client/public/validation-key.txt` placeholder is ready for the Pi Developer Portal validation key.
+- Domain validation key is supplied through the `PI_VALIDATION_KEY` build env and written to `/validation-key.txt` at build time (never committed).
 - README, PI_INTEGRATION, SECURITY, ARCHITECTURE, and plan docs reflect Pi-only Mainnet authentication and Pi Next steps.
 - Tests cover Mainnet-default Pi config, Bearer extraction, missing-token rejection, and stateless logout.
 - External steps remaining: create Mainnet app, Mainnet API key, app wallet + Incoming Multisig approval, domain validation key, PiNet subdomain, Mainnet listing submission, real Mainnet payment, demo video, hackathon entry.
