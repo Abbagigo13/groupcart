@@ -4,20 +4,53 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { addOrderEvent, ensurePilotCommunity, getActiveOrder, getCurrentCommunity, getDb, getOrderBundle } from "./db";
-import { orderEvents, orderMembers, orders, paymentRecords, priceTiers } from "../drizzle/schema";
-import { and, eq } from "drizzle-orm";
+import {
+  createOrderRecord,
+  ensurePilotCommunity,
+  getActiveOrder,
+  getCurrentCommunity,
+  getDb,
+  getOrderBundle,
+  getOrderById,
+  joinOrder,
+  listOrderMembers,
+  setOrderStatus,
+  submitOrderPayment,
+  verifyOrderPayment,
+} from "./db";
+import { canTransitionOrderStatus, isOrderStatus } from "../shared/groupcart";
 
 const paymentReference = z.string().trim().min(4).max(240);
 const quantity = z.number().int().min(1).max(1000);
-
-function requireDatabase(db: Awaited<ReturnType<typeof getDb>>): NonNullable<typeof db> {
-  if (!db) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Persistent storage is not available yet." });
-  return db;
-}
+const orderStatusInput = z.enum([
+  "open",
+  "threshold_met",
+  "payment_window",
+  "finalized",
+  "ready_for_pickup",
+  "closed",
+]);
 
 function isOrganizer(userId: number, order: { organizerUserId: number }) {
   return userId === order.organizerUserId;
+}
+
+type OrderBundle = NonNullable<Awaited<ReturnType<typeof getOrderBundle>>>;
+
+function withViewer(bundle: OrderBundle, userId: number) {
+  const isOrderOrganizer = isOrganizer(userId, bundle.order);
+  const membership = bundle.members.find(member => member.userId === userId) ?? null;
+  if (isOrderOrganizer) {
+    return { ...bundle, viewer: { isOrganizer: true, membership } };
+  }
+  return {
+    order: bundle.order,
+    tiers: bundle.tiers,
+    events: bundle.events,
+    members: membership ? [membership] : [],
+    payments: bundle.payments.filter(payment => membership && payment.orderMemberId === membership.id),
+    viewer: { isOrganizer: false, membership },
+  };
 }
 
 export const appRouter = router({
@@ -32,21 +65,35 @@ export const appRouter = router({
   }),
   community: router({
     current: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Persistent storage is not available yet." });
       const community = await ensurePilotCommunity(ctx.user.id);
       return community ?? null;
     }),
   }),
   order: router({
     active: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Persistent storage is not available yet." });
       const community = await ensurePilotCommunity(ctx.user.id);
       if (!community) return null;
       const order = await getActiveOrder(community.id);
-      return order ? getOrderBundle(order.id) : null;
+      if (!order) return null;
+      const bundle = await getOrderBundle(order.id);
+      return bundle ? withViewer(bundle, ctx.user.id) : null;
     }),
     byId: protectedProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Persistent storage is not available yet." });
       const bundle = await getOrderBundle(input.id);
       if (!bundle) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
-      return bundle;
+      return withViewer(bundle, ctx.user.id);
+    }),
+    listMembers: protectedProcedure.input(z.object({ orderId: z.number().int().positive() })).query(async ({ ctx, input }) => {
+      const order = await getOrderById(input.orderId);
+      if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+      if (!isOrganizer(ctx.user.id, order)) throw new TRPCError({ code: "FORBIDDEN", message: "Only the organizer can view the participant ledger." });
+      return listOrderMembers(input.orderId);
     }),
     create: protectedProcedure.input(z.object({
       communityId: z.number().int().positive(),
@@ -59,54 +106,88 @@ export const appRouter = router({
       orderDeadline: z.coerce.date(),
       pickupLocation: z.string().trim().min(2).max(240),
       pickupWindow: z.string().trim().min(2).max(160),
-      tiers: z.array(z.object({ minimumQuantity: quantity, pricePerUnitPi: z.string().regex(/^\d+(\.\d{1,8})?$/), label: z.string().trim().min(1).max(80) })).min(1).max(8),
+      tiers: z.array(z.object({
+        minimumQuantity: z.number().int().min(0).max(100000),
+        pricePerUnitPi: z.string().regex(/^\d+(\.\d{1,8})?$/),
+        label: z.string().trim().min(1).max(80),
+      })).min(1).max(8),
     })).mutation(async ({ ctx, input }) => {
-      if (input.minimumQuantity > input.targetQuantity) throw new TRPCError({ code: "BAD_REQUEST", message: "Minimum quantity cannot exceed the target." });
-      const db = requireDatabase(await getDb());
+      if (input.minimumQuantity > input.targetQuantity) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Minimum quantity cannot exceed the target." });
+      }
+      if (input.orderDeadline.getTime() <= Date.now()) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "The order deadline must be in the future." });
+      }
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Persistent storage is not available yet." });
       const community = await getCurrentCommunity(ctx.user.id);
-      if (!community || community.id !== input.communityId) throw new TRPCError({ code: "FORBIDDEN", message: "You cannot create an order for this community." });
-      const result = await db.transaction(async tx => {
-        const orderResult = await tx.insert(orders).values({ communityId: input.communityId, organizerUserId: ctx.user.id, supplierName: input.supplierName, productName: input.productName, productDescription: input.productDescription, unitLabel: input.unitLabel, status: "draft", minimumQuantity: input.minimumQuantity, targetQuantity: input.targetQuantity, orderDeadline: input.orderDeadline, pickupLocation: input.pickupLocation, pickupWindow: input.pickupWindow });
-        const orderId = Number(orderResult[0].insertId);
-        await tx.insert(priceTiers).values(input.tiers.map(tier => ({ orderId, ...tier })));
-        await tx.insert(orderEvents).values({ orderId, actorUserId: ctx.user.id, type: "created", message: "Draft order created." });
-        return orderId;
-      });
-      return { id: result };
+      if (!community || community.id !== input.communityId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "You cannot create an order for this community." });
+      }
+      const id = await createOrderRecord({ ...input, organizerUserId: ctx.user.id });
+      return { id };
     }),
     join: protectedProcedure.input(z.object({ orderId: z.number().int().positive(), committedQuantity: quantity })).mutation(async ({ ctx, input }) => {
-      const db = requireDatabase(await getDb());
-      const [order] = await db.select().from(orders).where(eq(orders.id, input.orderId)).limit(1);
-      if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
-      if (order.status !== "open") throw new TRPCError({ code: "CONFLICT", message: "This order is not open for new commitments." });
-      if (order.orderDeadline.getTime() < Date.now()) throw new TRPCError({ code: "CONFLICT", message: "The order deadline has passed." });
-      const [existing] = await db.select().from(orderMembers).where(and(eq(orderMembers.orderId, input.orderId), eq(orderMembers.userId, ctx.user.id))).limit(1);
-      const previousQuantity = existing?.committedQuantity ?? 0;
-      if (existing) {
-        await db.update(orderMembers).set({ committedQuantity: input.committedQuantity, updatedAt: new Date() }).where(eq(orderMembers.id, existing.id));
-      } else {
-        await db.insert(orderMembers).values({ orderId: input.orderId, userId: ctx.user.id, committedQuantity: input.committedQuantity });
+      const result = await joinOrder({
+        orderId: input.orderId,
+        userId: ctx.user.id,
+        userName: ctx.user.name ?? null,
+        committedQuantity: input.committedQuantity,
+      });
+      if (!result.ok) {
+        if (result.reason === "not_found") throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+        if (result.reason === "not_open") throw new TRPCError({ code: "CONFLICT", message: "This order is not open for new commitments." });
+        throw new TRPCError({ code: "CONFLICT", message: "The order deadline has passed." });
       }
-      await db.update(orders).set({ committedQuantity: order.committedQuantity - previousQuantity + input.committedQuantity, updatedAt: new Date() }).where(eq(orders.id, input.orderId));
-      await addOrderEvent(input.orderId, ctx.user.id, "member_joined", `${ctx.user.name ?? "A member"} committed ${input.committedQuantity} ${order.unitLabel}s.`);
-      return { success: true, committedQuantity: input.committedQuantity } as const;
+      return { success: true, committedQuantity: result.committedQuantity } as const;
     }),
-    submitPayment: protectedProcedure.input(z.object({ orderId: z.number().int().positive(), amountPi: z.string().regex(/^\d+(\.\d{1,8})?$/), transactionReference: paymentReference })).mutation(async ({ ctx, input }) => {
-      const db = requireDatabase(await getDb());
-      const [member] = await db.select().from(orderMembers).where(and(eq(orderMembers.orderId, input.orderId), eq(orderMembers.userId, ctx.user.id))).limit(1);
-      if (!member) throw new TRPCError({ code: "FORBIDDEN", message: "Join the order before submitting payment." });
-      await db.update(orderMembers).set({ paymentStatus: "submitted", paymentReference: input.transactionReference, updatedAt: new Date() }).where(eq(orderMembers.id, member.id));
-      await db.insert(paymentRecords).values({ orderId: input.orderId, orderMemberId: member.id, amountPi: input.amountPi, provider: "pi", status: "submitted", transactionReference: input.transactionReference, submittedAt: new Date() });
-      await addOrderEvent(input.orderId, ctx.user.id, "payment_submitted", "A payment reference was submitted and is waiting for verification.");
-      return { success: true, status: "submitted" as const };
+    submitPayment: protectedProcedure.input(z.object({
+      orderId: z.number().int().positive(),
+      amountPi: z.string().regex(/^\d+(\.\d{1,8})?$/),
+      transactionReference: paymentReference,
+    })).mutation(async ({ ctx, input }) => {
+      const result = await submitOrderPayment({
+        orderId: input.orderId,
+        userId: ctx.user.id,
+        amountPi: input.amountPi,
+        transactionReference: input.transactionReference,
+      });
+      if (!result.ok) {
+        if (result.reason === "not_found") throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+        if (result.reason === "not_member") throw new TRPCError({ code: "FORBIDDEN", message: "Join the order before submitting payment." });
+        throw new TRPCError({ code: "CONFLICT", message: "This order is not accepting payments right now." });
+      }
+      return { success: true, status: result.status };
     }),
-    updateStatus: protectedProcedure.input(z.object({ orderId: z.number().int().positive(), status: z.enum(["open", "threshold_met", "payment_window", "finalized", "ready_for_pickup", "closed"]) })).mutation(async ({ ctx, input }) => {
-      const db = requireDatabase(await getDb());
-      const [order] = await db.select().from(orders).where(eq(orders.id, input.orderId)).limit(1);
+    verifyPayment: protectedProcedure.input(z.object({
+      orderId: z.number().int().positive(),
+      memberId: z.number().int().positive(),
+    })).mutation(async ({ ctx, input }) => {
+      const order = await getOrderById(input.orderId);
+      if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+      if (!isOrganizer(ctx.user.id, order)) throw new TRPCError({ code: "FORBIDDEN", message: "Only the organizer can verify payments." });
+      const result = await verifyOrderPayment({ orderId: input.orderId, memberId: input.memberId, actorUserId: ctx.user.id });
+      if (!result.ok) {
+        if (result.reason === "member_not_found") throw new TRPCError({ code: "NOT_FOUND", message: "Member not found on this order." });
+        throw new TRPCError({ code: "CONFLICT", message: "No payment record exists for this member yet." });
+      }
+      return { success: true } as const;
+    }),
+    updateStatus: protectedProcedure.input(z.object({
+      orderId: z.number().int().positive(),
+      status: orderStatusInput,
+    })).mutation(async ({ ctx, input }) => {
+      const order = await getOrderById(input.orderId);
       if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
       if (!isOrganizer(ctx.user.id, order)) throw new TRPCError({ code: "FORBIDDEN", message: "Only the organizer can change the order state." });
-      await db.update(orders).set({ status: input.status, updatedAt: new Date() }).where(eq(orders.id, input.orderId));
-      await addOrderEvent(input.orderId, ctx.user.id, "status_changed", `Order moved to ${input.status.replaceAll("_", " ")}.`);
+      const currentStatus = isOrderStatus(order.status) ? order.status : "draft";
+      if (!canTransitionOrderStatus(currentStatus, input.status)) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: `Cannot move an order from ${currentStatus.replaceAll("_", " ")} to ${input.status.replaceAll("_", " ")}.`,
+        });
+      }
+      await setOrderStatus(input.orderId, ctx.user.id, input.status);
       return { success: true, status: input.status };
     }),
   }),

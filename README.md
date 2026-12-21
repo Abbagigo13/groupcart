@@ -1,77 +1,209 @@
 # GroupCart
 
+**Buy together. Know where it stands.**
+
 GroupCart is a mobile-first Pi Browser web app that helps one existing community coordinate one group purchase without messy chat threads, payment screenshots, or spreadsheet reconciliation.
 
-## What we are building
+- **Demo (local):** run `pnpm dev` and open `http://localhost:3000`
+- **Documentation overview:** `/overview`
+- **App dashboard:** `/app`
 
-An organizer creates one group order for one known supplier and one non-perishable product. Community members join the order, choose a quantity, see the current price tier and threshold progress, and submit or verify a Pi payment where the supported environment allows it. The organizer sees the participant ledger, payment states, pickup terms, and order lifecycle from open to closed.
+## Problem statement
 
-The first release is intentionally narrow. GroupCart is not a global marketplace, delivery service, escrow wallet, or broad dispute-resolution platform. It is a focused coordination and payment-status tool for a community that already exists.
+Community group purchases are coordinated through fragmented messages. Members ask for the latest price, send payment screenshots, change quantities, and miss pickup instructions. Organizers manually add quantities, calculate thresholds, chase unpaid members, and reconcile the final order. The process is slow, opaque, and easy to get wrong.
 
-## Who it is for
-
-GroupCart is for community organizers who currently coordinate bulk purchases through WhatsApp, Telegram, spreadsheets, or handwritten lists. It is also for members who want to know how many people have joined, what price they will pay, whether their payment was recorded, and where and when to collect the order.
-
-The first pilot should target one reachable group of roughly 20–100 people, one trusted organizer, one supplier, and one non-perishable product. A real pilot is more valuable than a large set of simulated marketplace listings.
-
-## The problem
-
-Group purchases are often coordinated through fragmented messages. Members ask for the latest price, send payment screenshots, change quantities, and miss pickup instructions. Organizers manually add quantities, calculate thresholds, chase unpaid members, and reconcile the final order. The process is slow, opaque, and easy to get wrong.
-
-## The solution
+## Solution
 
 GroupCart gives the community one shared order record. Everyone sees the same product, supplier, deadline, quantity progress, price tier, pickup terms, and payment status. The organizer keeps operational control while the app makes the state visible and easy to update.
 
-Pi is used as the native community payment rail where supported. GroupCart never asks for a passphrase and does not claim to hold funds or provide escrow. The interface clearly distinguishes payment submitted from payment verified.
+Pi is used as the native community payment rail where supported. GroupCart never asks for a passphrase and does not claim to hold funds or provide escrow. The interface clearly distinguishes payment **submitted** from payment **verified**.
 
-## Product principles
+The first release is intentionally narrow: one community, one supplier, one non-perishable product, one pickup location, organizer-managed fulfillment, and no delivery marketplace, platform-held escrow, broad dispute workflow, multi-vendor discovery, or claims of automated custody.
 
-- Make group progress visible.
-- Keep payment language honest.
-- Start with a real community, not an empty marketplace.
-- Design for the thumb first.
-- Reduce coordination work before adding features.
+## Features
 
-## Build phases
+- **Shared order record** with supplier, product, unit, deadline, pickup location, pickup window, and lifecycle status.
+- **Threshold pricing tiers** where the active price is the highest tier reached by the committed quantity, and the next tier shows how many units remain.
+- **Idempotent member commitments** — joining again updates the same membership row and recalculates committed quantity.
+- **Organizer participant ledger** with committed quantities, payment states, and transaction references.
+- **Organizer lifecycle controls** with validated server-side transitions and timeline events.
+- **Honest Pi payment states** — not started, pending, submitted, verified, and needs review are kept distinct.
+- **Official Pi Browser payment flow** with server-side token verification, approval, completion, and incomplete-payment recovery.
+- **Manual payment-reference review** for organizer verification without pretending a pasted reference is on-chain verified.
+- **Live landing and overview pages** with a flowing particle canvas, animated counters, scroll reveals, and an interactive threshold demonstration.
+- **Clear demo preview** when no session or database is available; preview actions never claim to be saved.
+- **Loading skeletons, empty states, recoverable error panels, and mobile-first navigation.**
 
-1. **Foundation and visual system:** establish the Claymorphism-plus-editorial-fintech direction, design tokens, route structure, logo, responsive shell, and documentation landing page.
-2. **Seeded product experience:** build the active-order dashboard, threshold ribbon, order detail page, lifecycle timeline, participant states, and seeded demo data.
-3. **Organizer and member actions:** add create-order form, quantity commitment, join flow, status transitions, pickup terms, and clear loading/error/success states.
-4. **Persistence and API:** add Drizzle schema, migrations, typed database queries, tRPC procedures, authorization checks, and idempotent seed data.
-5. **Pi payment boundary:** connect supported Pi authentication/payment capabilities, record transaction states safely, and keep non-custodial messaging explicit.
-6. **Quality and checkpoint:** run diagnostics, typecheck, tests, build, requirements review, and commit the finished change to the canonical `main` branch. Publishing is separate and requires an explicit request.
+## How it works
 
-## Local development
+1. **Organizer creates an order.** One supplier, one non-perishable product, quantity thresholds, deadline, pickup location, and pickup window. The order starts as a draft and is opened to the community.
+2. **Members join.** A member selects a quantity and commits. The server checks that the order is open and before its deadline, then updates the member row and order total inside a transaction.
+3. **Thresholds move.** The active tier is selected from the stored price tiers; the threshold ribbon and next-price marker update.
+4. **Payments are recorded precisely.** Members either complete the official Pi payment flow or submit a transaction reference. A reference stays submitted until Pi confirms the transaction or the organizer reviews the record.
+5. **Organizer closes the loop.** The organizer moves the order through validated lifecycle states (`draft → open → threshold_met → payment_window → finalized → ready_for_pickup → closed`, with permitted reopen paths) and closes it after pickup.
 
-```bash
-pnpm dev
-pnpm check
-pnpm test
-pnpm build
-pnpm db:push
+## Architecture
+
+```text
+Pi Browser / Mobile Web
+        |
+        v
+React 19 + Wouter + Tailwind 4 + Radix UI + Framer Motion
+        |
+        v
+TanStack Query + tRPC v11 client
+        |
+        v
+Express + tRPC routers + Zod validation + authorization
+        |
+        +--> Pi integration boundary (server-only API key)
+        |      GET /v2/me, GET /payments/:id, approve, complete
+        |
+        v
+Drizzle ORM -> MySQL-compatible managed database
 ```
 
-The development server uses port 3000 by default and honors `PORT`. The project uses React, Express, tRPC, Drizzle, MySQL-compatible managed database resources, Tailwind CSS, Radix UI primitives, Lucide icons, and Framer Motion.
+- `client/src/pages` owns route-level composition: landing (`/`), documentation overview (`/overview`), dashboard (`/app`), order workspace (`/app/order/:id`), create order (`/app/create`), settings (`/app/settings`).
+- `client/src/components/groupcart.tsx` owns product-specific components; `client/src/components/ParticleField.tsx` and `client/src/components/motion.tsx` own the living background and motion primitives.
+- `server/routers.ts` owns the typed tRPC surface and authorization checks.
+- `server/db.ts` owns query helpers and transaction-oriented persistence.
+- `server/pi.ts` owns the Pi Platform API boundary.
+- `drizzle/schema.ts` owns the canonical schema; `drizzle/` holds additive migrations.
+- `shared/groupcart.ts` owns shared pricing, lifecycle, and formatting helpers used by client and server.
 
-## Main routes
+## Technology stack
 
-- `/` — public product and technical documentation.
-- `/app` — member and organizer dashboard.
-- `/app/order/:id` — active order workspace.
-- `/app/create` — organizer order creation.
-- `/app/settings` — profile, role, payment safety, and logout.
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Wouter, Tailwind CSS 4, Radix UI primitives, Framer Motion, Lucide icons |
+| API | Express, tRPC v11, Zod, TanStack Query |
+| Data | Drizzle ORM, MySQL-compatible managed database |
+| Payments | Official Pi Browser SDK + Pi Platform API (Testnet/Sandbox or Mainnet) |
+| Tooling | Vite, TypeScript, tsx, esbuild, Vitest, Prettier, pnpm |
+| Deployment | Included Dockerfile; `/api/health` health check |
 
-## Safety boundary
+## Installation
 
-No feature may ask a Pioneer to enter a wallet passphrase. No feature may imply that GroupCart holds Pi, guarantees a refund, verifies physical fulfillment, or provides escrow unless that capability is explicitly implemented and reviewed. Payment states must be precise: not started, pending, submitted, verified, or needs review.
+Requirements: Node.js 20+ and pnpm 10+.
+
+```bash
+pnpm install
+cp .env.example .env
+# edit .env with your database and Pi values
+pnpm db:push      # generate + apply additive migrations after inspecting them
+pnpm dev          # http://localhost:3000
+```
+
+Quality checks:
+
+```bash
+pnpm check        # TypeScript
+pnpm test         # Vitest
+pnpm build        # client + server production build
+pnpm start        # run production build
+```
+
+The development server uses port `3000` by default and honors `PORT`.
+
+## Environment variables
+
+| Variable | Required | Side | Purpose |
+|---|---|---|---|
+| `DATABASE_URL` | For persistence | Server | MySQL-compatible connection string. Without it, the app shows a clearly labelled demo preview. |
+| `PI_API_KEY` | For Pi integration | Server only | Pi Platform API key. Never expose as a `VITE_` variable. |
+| `PI_SANDBOX` | Recommended | Server | `true` for Pi Testnet/Sandbox, `false` for Mainnet. |
+| `PI_API_BASE` | Optional | Server | Overrides the Pi Platform API base (default `https://api.minepi.com/v2`). |
+| `VITE_PI_SANDBOX` | Recommended | Browser | Browser-safe sandbox flag. Must match `PI_SANDBOX`. Defaults to Testnet in dev and Mainnet in production. |
+| `PORT` | Optional | Server | HTTP port (default `3000`). |
+| `MANUS_*` | Starter platform | Server/browser | Optional starter platform configuration used by the existing session/OAuth layer. |
+
+## API documentation
+
+### tRPC procedures
+
+| Procedure | Auth | Behaviour |
+|---|---|---|
+| `auth.me` | Public | Returns the current session user or `null`. |
+| `auth.logout` | Public | Clears the application session cookie. |
+| `community.current` | Session | Returns (or creates) the pilot community for the organizer. |
+| `order.active` | Session | Latest non-closed order for the community with tiers, members, events, and viewer role. |
+| `order.byId` | Session | Order bundle. Organizers receive the full ledger; other users receive public order data plus only their own membership and payment rows. |
+| `order.listMembers` | Organizer | Participant ledger with names, quantities, payment states, and references. No emails or private profile fields. |
+| `order.create` | Organizer | Creates a draft order with validated tiers for the caller's community. Deadline must be in the future. |
+| `order.join` | Session | Commits or updates a quantity on an open order before the deadline. Rejects closed orders and expired deadlines. |
+| `order.submitPayment` | Member | Records an unverified payment reference. Refuses orders not accepting payments and never downgrades a verified payment. |
+| `order.verifyPayment` | Organizer | Manually verifies a submitted payment record and updates the member state and timeline. |
+| `order.updateStatus` | Organizer | Validates and applies a legal lifecycle transition, recording an order event. |
+
+### Pi integration REST routes
+
+| Route | Auth | Behaviour |
+|---|---|---|
+| `POST /api/pi/verify` | Pi Bearer token | Verifies the access token with `GET /v2/me` and upserts the Pi user mapping. |
+| `POST /api/pi/payments/approve` | Pi Bearer token | Loads the payment from Pi, validates user ownership, metadata order ID, membership, and order state, stores the Pi payment ID, then approves with the server API key. |
+| `POST /api/pi/payments/complete` | Pi Bearer token / incomplete-payment recovery | Requires an existing GroupCart approval record, completes the payment with the real `txid`, confirms developer completion and transaction verification, then persists `verified` on both the payment record and the member record. |
+| `GET /api/pi/config` | Public | Returns only the browser-safe sandbox flag. |
+| `GET /api/health` | Public | Health check. |
+
+See [PI_INTEGRATION.md](PI_INTEGRATION.md) for the full payment lifecycle and official Pi documentation links.
+
+## Integrations
+
+- **Pi Network:** official Pi Browser SDK (`https://sdk.minepi.com/pi-sdk.js`) for `Pi.authenticate` and `Pi.createPayment`; server-side Pi Platform API for token verification, approval, and completion. Testnet/Sandbox and Mainnet are explicit and aligned. See [Pi Authentication](https://developers.minepi.com/docs/authenticate-user/Authentication), [Pi Payments](https://developers.minepi.com/docs/accept-payment/Payments), and [Pi Developer Payment Flow](https://developers.minepi.com/docs/accept-payment/DevPayFlow).
+- **Database:** Drizzle ORM against a MySQL-compatible managed database. See [DATABASE.md](DATABASE.md).
+- **Starter platform session:** preserves the Manus starter session contract for non-Pi pilot access. See [SECURITY.md](SECURITY.md).
+
+## Testing
+
+```bash
+pnpm test
+```
+
+Tests cover:
+
+- Pure helpers for active/next price tier selection, progress, formatting, and lifecycle transitions (`server/groupcart.test.ts`).
+- tRPC procedure behaviour with mocked persistence: organizer-only create/status/verify, non-organizer ledger rejection, join/payment error mapping, and verified-payment non-downgrade (`server/order.test.ts`).
+- Existing starter session logout and platform configuration tests.
+
+See [TESTING.md](TESTING.md) for the full manual flow checklist.
+
+## Demo guide (judge walkthrough)
+
+1. **0:00–0:20** — Open `/`. The hero explains the problem, shows the shared order preview, animated metrics, and flowing particle background.
+2. **0:20–0:45** — Scroll to the interactive threshold demonstration; move the quantity slider and watch the active price tier change. Open `/overview` from the navigation for architecture, data model, API, security, and roadmap.
+3. **0:45–1:30** — Open `/app`. Without a session you see a clearly labelled demo preview. Sign in with Pi inside Pi Browser/Sandbox to load the persisted seeded order with participant ledger and timeline.
+4. **1:30–2:30** — Open the order workspace, change quantity, join, submit a payment reference (stays Submitted), then as organizer verify it or run the Pi payment flow (becomes Verified after server confirmation).
+5. **2:30–3:00** — Use organizer lifecycle controls to move the order state and confirm the timeline updates.
+
+## Known limitations
+
+- **Pi Browser end-to-end payment** must still be completed once in Pi Testnet/Sandbox on a registered HTTPS domain; server and client integration code is implemented but external E2E is pending.
+- **No database configured** means `/app` runs as a labelled preview; mutations explain that sign-in and persistence are required.
+- **Community membership is pilot-scoped:** each organizer gets one pilot community, and shared invite links / multi-member community roles are not implemented yet.
+- **Manual payment verification** is organizer-reviewed and separate from Pi on-chain verification. A pasted reference is never auto-verified.
+- **No admin moderation UI**, notifications, delivery logistics, escrow, refunds, or dispute workflow.
+- **Seed data** is created for a new pilot community only; existing communities are not overwritten.
+
+## Roadmap
+
+- Complete Pi Testnet/Sandbox end-to-end payment verification on a registered domain.
+- Add invite links and explicit community membership roles instead of one pilot community per organizer.
+- Add an organizer review queue for `needs_review` payments and deadline reminders.
+- Export the participant ledger for organizer reconciliation.
+- Support multiple orders per community while keeping the one-product, one-pickup pilot focus.
+- Add browser-level component/flow tests for the seeded join and payment journey.
 
 ## Project documentation
 
+- [Hackathon readiness brief](Hackathon.md)
 - [Design system](DESIGN_SYSTEM.md)
 - [Architecture](ARCHITECTURE.md)
 - [Database](DATABASE.md)
 - [Security](SECURITY.md)
+- [Pi integration](PI_INTEGRATION.md)
 - [Code style](CODE_STYLE.md)
 - [Testing](TESTING.md)
 - [Agent instructions](AGENTS.md)
 - [Build phases](PHASES.md)
+- [Plan](plan.md)
+- [TODO](TODO.md)

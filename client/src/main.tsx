@@ -21,7 +21,15 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   if (!isUnauthorized) return;
 
-  startLogin();
+  // App routes show an honest demo preview and a Pi sign-in action instead of
+  // bouncing visitors into the starter's OAuth flow.
+  if (window.location.pathname.startsWith("/app")) return;
+
+  try {
+    startLogin();
+  } catch {
+    // Manus OAuth is not configured in this environment.
+  }
 };
 
 queryClient.getQueryCache().subscribe(event => {

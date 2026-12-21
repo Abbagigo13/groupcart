@@ -49,3 +49,16 @@
 - TypeScript diagnostics, `pnpm check`, `pnpm test`, and `pnpm build` pass.
 - Critical mobile flows, accessibility states, and safety copy are reviewed.
 - The intended changes are committed and pushed to canonical `main` for a checkpoint; publication remains separate and is not enabled automatically.
+
+## Outcome 8 — Hackathon readiness and judge experience — complete (Pi Browser E2E remains external)
+
+- Backend persists Pi-verified payment status on the member record, validates lifecycle transitions server-side, and enforces organizer/member read boundaries on order bundles.
+- `order.listMembers` and `order.verifyPayment` exist, and `order.submitPayment` refuses closed orders and never downgrades a verified payment.
+- Dashboard and order detail render persisted order, tier, member, payment, and event data with loading skeletons, empty states, and recoverable error states instead of silent demo data.
+- Create-order form calls `order.create` with validation and navigates to the persisted order; organizer lifecycle controls and participant ledger call real procedures.
+- `/app/settings` is routed and exposes profile, Pi sign-in state, payment safety notes, and logout; demo previews are clearly labelled and never claim to save changes.
+- Landing page includes a live particle canvas, animated counters, scroll reveals, an interactive threshold demonstration, use cases, trust and safety, corrected API reference, and links to `/overview`.
+- `/overview` exists as a dedicated documentation page with live particles, anchored sections, architecture, data model, API reference, security, getting started, roadmap, and FAQ; route manifest matches.
+- README covers overview, problem, solution, features, architecture, stack, install, environment variables, API, integrations, testing, local demo, known limitations, and roadmap.
+- Tests cover tier/lifecycle/payment pure helpers and tRPC procedure authorization, join, payment, and lifecycle behaviour.
+- `pnpm check`, `pnpm test`, and `pnpm build` pass after the changes.

@@ -54,4 +54,4 @@ Procedures should use zod input validation, return typed data, and throw safe `T
 
 ## Deployment
 
-Development uses `pnpm dev` and port 3000. Production uses the checked-in Dockerfile and `/api/health`. The route manifest at `public/manus-routes.json` must match the client routes. Before checkpointing, the project root should contain valid logo metadata in `app.config.ts`.
+Development uses `pnpm dev` and port 3000. Production uses the checked-in Dockerfile and `/api/health`. The route manifest at `client/public/manus-routes.json` must match the client routes. Before checkpointing, the project root should contain valid logo metadata in `app.config.ts`.

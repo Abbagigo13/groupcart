@@ -9,7 +9,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { and, eq } from "drizzle-orm";
 import { orderMembers, orders, paymentRecords } from "../../drizzle/schema";
-import { getDb, upsertPiUser } from "../db";
+import { getDb, recordVerifiedPiPayment, upsertPiUser } from "../db";
 import { PiApiError, approvePiPayment, bearerFromRequest, completePiPayment, getPiPayment, verifyPiAccessToken, piConfigForClient } from "../pi";
 
 function piErrorResponse(res: express.Response, error: unknown) {
@@ -59,6 +59,9 @@ async function startServer() {
       if (!order || !member) throw new PiApiError(409, "Join this GroupCart order before starting a Pi payment.");
       if (!["open", "threshold_met", "payment_window"].includes(order.status)) throw new PiApiError(409, "This order is not accepting Pi payments.");
       const [existing] = await db.select().from(paymentRecords).where(eq(paymentRecords.piPaymentId, paymentId)).limit(1);
+      if (existing && (existing.orderId !== orderId || existing.orderMemberId !== member.id)) {
+        throw new PiApiError(409, "This Pi payment is already linked to a different order commitment.");
+      }
       if (!existing) {
         await db.insert(paymentRecords).values({ orderId, orderMemberId: member.id, amountPi: String(payment.amount), provider: "pi", status: "pending", piPaymentId: paymentId, network: payment.network, createdAt: new Date() });
       }
@@ -75,11 +78,15 @@ async function startServer() {
       if (!txid || txid.length > 160) throw new PiApiError(400, "A real blockchain txid is required.");
       const db = await getDb();
       if (!db) throw new PiApiError(503, "Persistent storage is not available.");
+      const [record] = await db.select().from(paymentRecords).where(eq(paymentRecords.piPaymentId, paymentId)).limit(1);
+      if (!record) throw new PiApiError(409, "Approve this Pi payment from GroupCart before completing it.");
       const payment = await getPiPayment(paymentId);
       if (payment.status.cancelled || payment.status.user_cancelled) throw new PiApiError(409, "This Pi payment was cancelled.");
       const completed = payment.status.developer_completed ? payment : await completePiPayment(paymentId, txid);
       if (!completed.status.developer_completed || !completed.status.transaction_verified) throw new PiApiError(409, "Pi did not confirm this transaction as verified.");
-      await db.update(paymentRecords).set({ status: "verified", transactionReference: txid, transactionId: txid, verifiedAt: new Date() }).where(eq(paymentRecords.piPaymentId, paymentId));
+      if (completed.transaction?.txid && completed.transaction.txid !== txid) throw new PiApiError(409, "Pi returned a different transaction id.");
+      const saved = await recordVerifiedPiPayment(paymentId, txid);
+      if (!saved) throw new PiApiError(503, "The verified payment could not be saved.");
       return res.json({ identifier: completed.identifier, status: completed.status, transaction: completed.transaction });
     } catch (error) {
       return piErrorResponse(res, error);
