@@ -6,7 +6,7 @@ GroupCart handles community membership, order commitments, payment references, a
 
 ## Authentication and authorization
 
-Use the starter's validated application session and preserve the `webdev_app_session` contract. Never create a parallel email/password system. Resolve the authenticated user server-side and enforce role checks in every protected tRPC procedure.
+GroupCart uses **Pi Authentication only** for Mainnet listing compliance. The browser obtains a Pi access token through the official Pi Browser SDK and sends it as a Bearer token; the server verifies it with Pi `GET /v2/me` before resolving the user. Do not add email/password or third-party login methods. Enforce role checks in every protected tRPC procedure.
 
 Members may access public order information and their own membership/payment records. Organizers may manage only communities and orders they own or are explicitly assigned to. Do not rely on client-side route guards or hidden buttons for authorization.
 
@@ -26,9 +26,9 @@ Members may access public order information and their own membership/payment rec
 
 Validate all tRPC inputs with zod and validate again at the server boundary. Enforce length limits on product names, descriptions, supplier names, pickup terms, transaction references, and event messages. Escape or safely render user-provided text. Do not inject unsanitized HTML into the public documentation page.
 
-## Cookies and sessions
+## Sessions and tokens
 
-Preserve the starter session validation and use `SameSite=None; Secure` for the application session cookie in public HTTPS Preview because Preview is embedded cross-site. Do not infer cookie security settings from the internal HTTP request scheme.
+GroupCart is stateless on the server for authentication: there is no application session cookie and no Manus OAuth session. The Pi access token is stored in browser `sessionStorage` for the current browser session only, forwarded as an `Authorization: Bearer` header, cleared on sign-out, and never persisted in the database or logged. Pi API keys remain server-side environment variables.
 
 ## Data minimization
 

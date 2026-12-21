@@ -23,7 +23,8 @@ declare global {
 const PI_TOKEN_KEY = "groupcart-pi-access-token";
 
 export function piSandboxMode() {
-  return import.meta.env.PROD ? import.meta.env.VITE_PI_SANDBOX === "true" : import.meta.env.VITE_PI_SANDBOX !== "false";
+  // Mainnet is the default. Set VITE_PI_SANDBOX=true only for Testnet/Sandbox builds.
+  return import.meta.env.VITE_PI_SANDBOX === "true";
 }
 
 export function initPiSdk() {
@@ -38,6 +39,10 @@ export function getPiAccessToken() {
 
 function setPiAccessToken(token: string) {
   try { sessionStorage.setItem(PI_TOKEN_KEY, token); } catch { /* storage is optional */ }
+}
+
+export function clearPiAccessToken() {
+  try { sessionStorage.removeItem(PI_TOKEN_KEY); } catch { /* storage is optional */ }
 }
 
 async function recoverIncompletePayment(payment: PiPaymentDto) {

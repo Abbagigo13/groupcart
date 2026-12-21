@@ -2,7 +2,7 @@
 
 ## System overview
 
-GroupCart is a React frontend served by an Express application. tRPC provides typed application procedures between the client and server. Drizzle ORM maps the business schema to the managed MySQL-compatible database. Platform authentication remains behind the starter's validated session flow. Pi authentication and payments are treated as an integration boundary with explicit transaction states.
+GroupCart is a React frontend served by an Express application. tRPC provides typed application procedures between the client and server. Drizzle ORM maps the business schema to the managed MySQL-compatible database. Authentication is Pi-only: the client sends the Pi access token as a Bearer token and the server verifies it with Pi `GET /v2/me`. Pi payments are treated as an integration boundary with explicit transaction states. Manus OAuth/session login is not used.
 
 ```text
 Pi Browser / Mobile Web

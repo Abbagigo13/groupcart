@@ -174,6 +174,7 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .roadmap-shipped { background: #ddf6ea; color: #2d8a67; }
 .roadmap-next { background: #fff0d9; color: #a26c2a; }
 .roadmap-later { background: #f0ecff; color: #5f4bc2; }
+.privacy-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 @media (max-width: 1023px) {
   .overview-layout { grid-template-columns: 1fr; gap: 24px; padding-top: 30px; }
@@ -183,7 +184,7 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .demo-lab { grid-template-columns: 1fr; }
 }
 @media (max-width: 767px) {
-  .use-cases-grid, .trust-grid, .overview-grid-2 { grid-template-columns: 1fr; }
+  .use-cases-grid, .trust-grid, .overview-grid-2, .privacy-grid { grid-template-columns: 1fr; }
   .overview-hero { padding: 56px 0 58px; }
   .hero-stats { gap: 18px; }
   .tier-row { grid-template-columns: 1fr 1fr; }

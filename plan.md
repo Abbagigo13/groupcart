@@ -32,7 +32,7 @@ The first release is deliberately narrow: one community, one supplier, one produ
 
 ### Organizer flow
 
-1. Authenticate through the existing platform session integration; never collect a passphrase.
+1. Authenticate through Pi Authentication inside Pi Browser; never collect a passphrase.
 2. Open the dashboard and select `Create order`.
 3. Enter product name, product image or emoji fallback, supplier name, unit label, order deadline, pickup location, pickup window, and threshold pricing tiers.
 4. Review the order summary and open it to the community.

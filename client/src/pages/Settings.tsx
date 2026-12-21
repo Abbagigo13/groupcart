@@ -39,8 +39,8 @@ export default function Settings() {
             <div className="eyebrow">Profile and safety</div>
             <h1 className="display-md mt-2">Your GroupCart account</h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-[#77738C]">
-              GroupCart uses Pi Browser authentication where available and the platform session for the pilot
-              environment. No wallet secrets are ever collected.
+              GroupCart uses Pi Authentication only. Sign in with your Pi account inside Pi Browser; no email,
+              password, or third-party login is used, and no wallet secrets are ever collected.
             </p>
           </div>
 
@@ -86,7 +86,7 @@ export default function Settings() {
                         <div>
                           <div className="eyebrow">Login method</div>
                           <div className="mt-0.5 text-sm font-bold text-[#242238]">
-                            {user.loginMethod ?? "platform session"}
+                            {user.loginMethod === "pi" ? "Pi account" : user.loginMethod ?? "Pi account"}
                           </div>
                         </div>
                       </div>
@@ -102,8 +102,8 @@ export default function Settings() {
                       <span className="text-sm text-[#77738C]">No active session in this browser.</span>
                     </div>
                     <p className="max-w-lg text-sm leading-6 text-[#77738C]">
-                      Sign in with Pi inside Pi Browser or the Pi Sandbox to load your community, persist commitments,
-                      and manage orders. Without a session, the app shows a clearly labelled demo preview.
+                      Sign in with Pi inside Pi Browser to load your community, persist commitments, and manage orders.
+                      Without a session, the app shows a clearly labelled demo preview.
                     </p>
                     <PiSignInButton />
                   </div>
@@ -152,6 +152,9 @@ export default function Settings() {
                 </p>
                 <button className="outline-button mt-4 w-full" onClick={() => navigate("/overview")}>
                   Open overview
+                </button>
+                <button className="outline-button mt-2 w-full" onClick={() => navigate("/privacy")}>
+                  Privacy policy
                 </button>
               </div>
             </aside>

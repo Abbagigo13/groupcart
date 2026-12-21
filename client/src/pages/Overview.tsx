@@ -1,4 +1,4 @@
-import {
+﻿import {
   ArrowRight,
   Check,
   Code2,
@@ -72,14 +72,14 @@ const features = [
 ];
 
 const apiRows = [
-  { method: "QUERY", name: "order.active", auth: "Session", description: "Latest non-closed order for the current community, with tiers, members, events, and viewer role." },
-  { method: "QUERY", name: "order.byId", auth: "Session", description: "Order bundle. Organizers see the full ledger; other users see public order data plus their own membership." },
-  { method: "QUERY", name: "order.listMembers", auth: "Organizer", description: "Participant ledger with names, quantities, payment states, and references. No emails or private profile fields." },
-  { method: "MUTATION", name: "order.create", auth: "Organizer", description: "Create a draft order with validated price tiers for a community the caller organizes." },
-  { method: "MUTATION", name: "order.join", auth: "Session", description: "Commit or update a quantity on an open order before the deadline. Rejects closed orders and expired deadlines." },
-  { method: "MUTATION", name: "order.submitPayment", auth: "Member", description: "Record an unverified payment reference. Refuses closed orders and never downgrades a verified payment." },
-  { method: "MUTATION", name: "order.verifyPayment", auth: "Organizer", description: "Manually verify a submitted payment record and update the member state and timeline." },
-  { method: "MUTATION", name: "order.updateStatus", auth: "Organizer", description: "Move the order through validated lifecycle transitions and record an order event." },
+  { method: "QUERY", name: "order.active", auth: "Pi session", description: "Latest non-closed order for the current community, with tiers, members, events, and viewer role." },
+  { method: "QUERY", name: "order.byId", auth: "Pi session", description: "Order bundle. Organizers see the full ledger; other users see public order data plus their own membership." },
+  { method: "QUERY", name: "order.listMembers", auth: "Pi organizer", description: "Participant ledger with names, quantities, payment states, and references. No emails or private profile fields." },
+  { method: "MUTATION", name: "order.create", auth: "Pi organizer", description: "Create a draft order with validated price tiers for a community the caller organizes." },
+  { method: "MUTATION", name: "order.join", auth: "Pi session", description: "Commit or update a quantity on an open order before the deadline. Rejects closed orders and expired deadlines." },
+  { method: "MUTATION", name: "order.submitPayment", auth: "Pi member", description: "Record an unverified payment reference. Refuses closed orders and never downgrades a verified payment." },
+  { method: "MUTATION", name: "order.verifyPayment", auth: "Pi organizer", description: "Manually verify a submitted payment record and update the member state and timeline." },
+  { method: "MUTATION", name: "order.updateStatus", auth: "Pi organizer", description: "Move the order through validated lifecycle transitions and record an order event." },
   { method: "REST", name: "POST /api/pi/verify", auth: "Pi Bearer", description: "Verify a Pi access token with GET /v2/me and upsert the Pi user mapping." },
   { method: "REST", name: "POST /api/pi/payments/approve", auth: "Pi Bearer", description: "Validate payment ownership, metadata order ID, membership, and order state before approving with the server API key." },
   { method: "REST", name: "POST /api/pi/payments/complete", auth: "Pi Bearer / recovery", description: "Complete the Pi payment with the real txid, verify transaction status, and persist verified payment and member status." },
@@ -178,7 +178,7 @@ export default function Overview() {
                     </div>
                     <p className="mt-3">
                       Community organizers who coordinate bulk purchases through WhatsApp, Telegram, spreadsheets, or
-                      handwritten lists — and members who want to know how many people joined, what price they will
+                      handwritten lists â€” and members who want to know how many people joined, what price they will
                       pay, whether payment was recorded, and where to collect the order.
                     </p>
                   </div>
@@ -187,7 +187,7 @@ export default function Overview() {
                       <Package size={15} /> Pilot scope
                     </div>
                     <p className="mt-3">
-                      One reachable community of roughly 20–100 people, one trusted organizer, one supplier, one
+                      One reachable community of roughly 20â€“100 people, one trusted organizer, one supplier, one
                       non-perishable product, and one pickup location. GroupCart is not a marketplace, delivery
                       service, escrow wallet, or broad dispute system.
                     </p>
@@ -274,23 +274,23 @@ export default function Overview() {
                     <strong>Pi Browser / Mobile Web</strong>
                     <small>React + Wouter + Tailwind + Radix + Framer Motion</small>
                   </div>
-                  <div className="arch-arrow">↓</div>
+                  <div className="arch-arrow">â†“</div>
                   <div className="arch-layer arch-api">
                     <span>02</span>
                     <strong>Express + tRPC routers</strong>
                     <small>Zod validation, authorization, lifecycle checks, Pi routes</small>
                   </div>
-                  <div className="arch-arrow">↓</div>
+                  <div className="arch-arrow">â†“</div>
                   <div className="arch-layer arch-db">
                     <span>03</span>
-                    <strong>Drizzle ORM → Managed MySQL</strong>
+                    <strong>Drizzle ORM â†’ Managed MySQL</strong>
                     <small>Communities, orders, tiers, members, payments, events</small>
                   </div>
-                  <div className="arch-arrow">↓</div>
+                  <div className="arch-arrow">â†“</div>
                   <div className="arch-layer arch-pi">
                     <span>04</span>
                     <strong>Pi Platform API boundary</strong>
-                    <small>/me, /payments/:id, approve, complete — server-only API key</small>
+                    <small>/me, /payments/:id, approve, complete â€” server-only API key</small>
                   </div>
                 </div>
                 <div className="mt-5 flex flex-wrap gap-2">
@@ -401,7 +401,7 @@ export default function Overview() {
             <section id="security" className="overview-section">
               <Reveal>
                 <div className="eyebrow text-[#8B78E6]">Security and trust</div>
-                <h2 className="display-md mt-2">What GroupCart verifies — and what it does not</h2>
+                <h2 className="display-md mt-2">What GroupCart verifies â€” and what it does not</h2>
                 <div className="overview-grid-2 mt-6">
                   <div className="doc-panel">
                     <div className="section-kicker">
@@ -452,9 +452,9 @@ export default function Overview() {
                     <p>Keep Pi secrets server-side and align the browser and server network flags.</p>
                     <CopyCode>DATABASE_URL=mysql://user:pass@host/db</CopyCode>
                     <CopyCode>PI_API_KEY=server-api-key</CopyCode>
-                    <CopyCode>PI_SANDBOX=true</CopyCode>
+                    <CopyCode>PI_SANDBOX=false</CopyCode>
                     <CopyCode>PI_API_BASE=https://api.minepi.com/v2</CopyCode>
-                    <CopyCode>VITE_PI_SANDBOX=true</CopyCode>
+                    <CopyCode>VITE_PI_SANDBOX=false</CopyCode>
                   </div>
                 </div>
               </Reveal>
@@ -530,6 +530,7 @@ export default function Overview() {
           <span className="text-[17px] font-black tracking-[-0.05em] text-[#242238]">GroupCart</span>
           <div className="flex flex-wrap items-center gap-5 text-xs font-bold text-[#77738C]">
             <Link href="/">Landing page</Link>
+            <Link href="/privacy">Privacy</Link>
             <Link href="/app">Open app</Link>
             <Link href="/app/settings">Settings</Link>
             <span>Buy together. Know where it stands.</span>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240" role="img" aria-label="GroupCart wordmark">
+  <defs>
+    <linearGradient id="gc-tile-w" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A999FF" />
+      <stop offset="1" stop-color="#6B58D3" />
+    </linearGradient>
+    <linearGradient id="gc-inner-w" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6F5BD6" />
+      <stop offset="1" stop-color="#4A38A8" />
+    </linearGradient>
+  </defs>
+  <rect width="960" height="240" rx="48" fill="#F7F5FC" />
+  <g transform="translate(48 42) rotate(-4 78 78)">
+    <rect x="0" y="0" width="156" height="156" rx="44" fill="url(#gc-tile-w)" />
+    <rect x="20" y="20" width="116" height="116" rx="34" fill="url(#gc-inner-w)" />
+    <path d="M42 56h48M42 78h62M42 100h38" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" />
+  </g>
+  <circle cx="206" cy="56" r="14" fill="#DDF6EA" stroke="#FFFFFF" stroke-width="5" />
+  <text x="250" y="130" font-family="Georgia, 'Times New Roman', serif" font-size="88" font-weight="900" letter-spacing="-5" fill="#242238">Group<tspan fill="#5F4BC2">Cart</tspan></text>
+  <text x="254" y="184" font-family="'DM Sans', Inter, system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="1" fill="#77738C">BUY TOGETHER. KNOW WHERE IT STANDS.</text>
+</svg>

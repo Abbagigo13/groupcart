@@ -1,6 +1,5 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { User } from "../../drizzle/schema";
-import { sdk } from "./sdk";
 import { upsertPiUser } from "../db";
 import { bearerFromRequest, verifyPiAccessToken } from "../pi";
 
@@ -15,22 +14,16 @@ export async function createContext(
 ): Promise<TrpcContext> {
   let user: User | null = null;
 
-  try {
-    user = await sdk.authenticateRequest(opts.req);
-  } catch (error) {
-    // Authentication is optional for public procedures.
-    user = null;
-  }
-
-  if (!user) {
-    const accessToken = bearerFromRequest(opts.req);
-    if (accessToken) {
-      try {
-        const piUser = await verifyPiAccessToken(accessToken);
-        user = await upsertPiUser(piUser) ?? null;
-      } catch {
-        user = null;
-      }
+  // GroupCart uses Pi Authentication only. The browser keeps the Pi access
+  // token in sessionStorage and forwards it as a Bearer token; the server
+  // verifies it with Pi's GET /v2/me before treating the Pioneer as signed in.
+  const accessToken = bearerFromRequest(opts.req);
+  if (accessToken) {
+    try {
+      const piUser = await verifyPiAccessToken(accessToken);
+      user = (await upsertPiUser(piUser)) ?? null;
+    } catch {
+      user = null;
     }
   }
 

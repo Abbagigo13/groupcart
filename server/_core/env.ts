@@ -11,5 +11,7 @@ export const ENV = {
   get forgeApiKey() { return process.env.MANUS_API_KEY ?? ""; },
   get piApiKey() { return process.env.PI_API_KEY ?? ""; },
   get piApiBase() { return process.env.PI_API_BASE ?? "https://api.minepi.com/v2"; },
-  get piSandbox() { return process.env.PI_SANDBOX !== "false"; },
+  // GroupCart targets Pi Mainnet by default. Set PI_SANDBOX=true only when
+  // intentionally testing against Testnet/Sandbox.
+  get piSandbox() { return process.env.PI_SANDBOX === "true"; },
 };

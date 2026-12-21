@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="GroupCart social preview">
+  <defs>
+    <linearGradient id="og-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7F5FC" />
+      <stop offset="0.55" stop-color="#F0ECFF" />
+      <stop offset="1" stop-color="#DDF6EA" />
+    </linearGradient>
+    <linearGradient id="og-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A999FF" />
+      <stop offset="1" stop-color="#6B58D3" />
+    </linearGradient>
+    <linearGradient id="og-inner" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6F5BD6" />
+      <stop offset="1" stop-color="#4A38A8" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#og-bg)" />
+  <circle cx="1060" cy="90" r="150" fill="#FFFFFF" fill-opacity="0.55" />
+  <circle cx="1010" cy="470" r="190" fill="#DDF6EA" fill-opacity="0.8" />
+  <circle cx="140" cy="560" r="120" fill="#FDE3D9" fill-opacity="0.65" />
+  <g transform="translate(92 96) rotate(-4 70 70)">
+    <rect width="140" height="140" rx="40" fill="url(#og-tile)" />
+    <rect x="18" y="18" width="104" height="104" rx="30" fill="url(#og-inner)" />
+    <path d="M38 50h44M38 70h56M38 90h34" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
+  </g>
+  <circle cx="238" cy="110" r="16" fill="#DDF6EA" stroke="#FFFFFF" stroke-width="6" />
+  <text x="92" y="340" font-family="Georgia, 'Times New Roman', serif" font-size="96" font-weight="900" letter-spacing="-6" fill="#242238">Group<tspan fill="#5F4BC2">Cart</tspan></text>
+  <text x="98" y="414" font-family="'DM Sans', Inter, system-ui, sans-serif" font-size="34" font-weight="800" fill="#242238">Buy together. Know where it stands.</text>
+  <text x="98" y="474" font-family="'DM Sans', Inter, system-ui, sans-serif" font-size="24" font-weight="600" fill="#77738C">One community · one supplier · one product · one pickup point</text>
+  <g transform="translate(760 300)">
+    <rect width="350" height="210" rx="34" fill="#FFFFFF" fill-opacity="0.9" stroke="#E7E3F2" stroke-width="3" />
+    <text x="30" y="52" font-family="'DM Sans', Inter, system-ui, sans-serif" font-size="16" font-weight="900" letter-spacing="2" fill="#8B78E6">COMMUNITY PROGRESS</text>
+    <text x="30" y="108" font-family="'DM Sans', Inter, system-ui, sans-serif" font-size="54" font-weight="900" fill="#242238">72<tspan font-size="22" fill="#77738C"> / 100 cables</tspan></text>
+    <rect x="30" y="136" width="290" height="14" rx="7" fill="#F0ECFF" />
+    <rect x="30" y="136" width="209" height="14" rx="7" fill="#5F4BC2" />
+    <circle cx="239" cy="143" r="12" fill="#4E765B" stroke="#FFFFFF" stroke-width="4" />
+    <text x="30" y="184" font-family="'DM Sans', Inter, system-ui, sans-serif" font-size="18" font-weight="800" fill="#77738C">8 more to unlock π 2.10</text>
+  </g>
+</svg>
