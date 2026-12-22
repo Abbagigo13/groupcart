@@ -599,6 +599,7 @@ export default function Home() {
           <div className="flex flex-wrap items-center gap-5 text-xs font-bold text-[#77738C]">
             <Link href="/overview">Overview</Link>
             <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
             <Link href="/app">Open app</Link>
             <Link href="/app/settings">Settings</Link>
             <span>GroupCart · Buy together. Know where it stands.</span>

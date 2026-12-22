@@ -57,6 +57,9 @@ export default function Privacy() {
               <button className="outline-button" onClick={() => window.history.back()}>
                 <ArrowLeft size={15} /> Go back
               </button>
+              <Link href="/terms" className="outline-button">
+                Terms of service
+              </Link>
               <Link href="/" className="outline-button">
                 Landing page
               </Link>
@@ -122,6 +125,7 @@ export default function Privacy() {
           <div className="flex flex-wrap items-center gap-5 text-xs font-bold text-[#77738C]">
             <Link href="/">Landing</Link>
             <Link href="/overview">Overview</Link>
+            <Link href="/terms">Terms</Link>
             <Link href="/app">Open app</Link>
             <span>Buy together. Know where it stands.</span>
           </div>

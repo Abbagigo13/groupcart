@@ -156,6 +156,9 @@ export default function Settings() {
                 <button className="outline-button mt-2 w-full" onClick={() => navigate("/privacy")}>
                   Privacy policy
                 </button>
+                <button className="outline-button mt-2 w-full" onClick={() => navigate("/terms")}>
+                  Terms of service
+                </button>
               </div>
             </aside>
           </div>

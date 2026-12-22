@@ -212,6 +212,7 @@ GroupCart is configured for **Pi Mainnet by default** (Pi Next is Mainnet-only):
 ## Privacy and license
 
 - Privacy policy: served at `/privacy` and documented in [client/src/pages/Privacy.tsx](client/src/pages/Privacy.tsx). It covers Pi identity data, order/payment records, non-custodial boundaries, retention, and contact.
+- Terms of service: served at `/terms` and documented in [client/src/pages/Terms.tsx](client/src/pages/Terms.tsx). It covers acceptable use, non-custodial payments, organizer-managed fulfillment, and disclaimers.
 - License: [MIT](LICENSE).
 - Brand assets: [groupcart-logo.svg](client/public/groupcart-logo.svg), [groupcart-logo.png](client/public/groupcart-logo.png) (512Ã—512), [groupcart-wordmark.svg](client/public/groupcart-wordmark.svg), and [og-image.svg](client/public/og-image.svg).
 
